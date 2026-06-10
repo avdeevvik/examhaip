@@ -1,0 +1,35 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Список элементов{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="fw-bold text-secondary">Управление записями</h1>
+    <a href="{% url 'create' %}" class="btn btn-primary btn-lg rounded-pill px-4 shadow-sm">+ Добавить товар</a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    {% for obj in items %}
+    <div class="col">
+        <div class="card h-100 card-custom">
+            <div class="card-body">
+                <span class="badge bg-secondary mb-2">{{ obj.category }}</span>
+                <h5 class="card-title fw-bold text-dark">{{ obj.name }}</h5>
+                <p class="card-text text-muted mb-1">Артикул: <code class="text-danger">{{ obj.sku }}</code></p>
+                <h4 class="text-primary fw-bold my-3">{{ obj.price }} ₽</h4>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-between pb-3">
+                <a href="{% url 'update' obj.id %}" class="btn btn-sm btn-outline-warning rounded-pill px-3">Изменить</a>
+                <a href="{% url 'delete' obj.id %}" class="btn btn-sm btn-outline-danger rounded-pill px-3">Удалить</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center my-5">
+        <div class="p-5 bg-white rounded shadow-sm">
+            <p class="text-muted fs-4 mb-0">База данных пуста. Добавьте первую запись!</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
