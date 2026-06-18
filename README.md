@@ -1,125 +1,117 @@
+# 🚀 ШПАРГАЛКА ПО РАЗВЕРТЫВАНИЮ СУБД НА ЭКЗАМЕНЕ
+
+> **ГЛАВНОЕ ПРАВИЛО:** Проект `exam_project` и приложение `app` уже созданы и связаны в этом репозитории. Повторно команды `startproject` и `startapp` писать **НЕ НУЖНО**! Все изменения под билет делаются внутри существующего кода.
+
+---
+
+## 📥 ЧАСТЬ 0. Скачивание проекта на экзамене (Самый первый шаг)
+
+Как только сел(а) за экзаменационный компьютер, открой стандартный терминал Linux (`Ctrl + Alt + T`) и выполни:
+
 ```bash
-# 1. Создаем папку для экзамена
+# 1. Создаем папку для экзаменационного проекта
 mkdir exam_project
 
-# 2. Заходим в созданную папку
+# 2. Переходим в созданную папку
 cd exam_project
 
-# 3. Клонируем этот репозиторий (ОБЯЗАТЕЛЬНО С ТОЧКОЙ НА КОНЦЕ!)
-git clone https://github.com/avdeevvik/examhaip.git .
+# 3. Клонируем этот репозиторий (ОБЯЗАТЕЛЬНО С ТОЧКОЙ НА КОНЦЕ ЧЕРЕЗ ПРОБЕЛ!)
+git clone [https://github.com/avdeevvik/examhaip.git](https://github.com/avdeevvik/examhaip.git) .
 
 # 4. Открываем проект в редакторе VS Code
 code .
 
+Все дальнейшие шаги выполняются строго внутри встроенного терминала VS Code (`Ctrl + ``).
+📦 ЧАСТЬ 1. Запуск окружения (Первые 5 минут)
 
-## 📦 ЧАСТЬ 1. Запуск окружения (Первые 5 минут)
+В терминале VS Code выполни команды по очереди:
+Bash
 
-```bash
 # 1. Создаем виртуальное окружение
 python3 -m venv venv
 
-# 2. Активируем его
+# 2. Активируем виртуальное окружение
 source venv/bin/activate
 
-# 3. Устанавливаем библиотеки
+# 3. Устанавливаем все необходимые библиотеки
 pip install django python-dotenv whitenoise
 
-```
+⚙️ Создание файла конфигурации
 
-### ⚙️ Создание файла конфигурации
+В корне проекта (в самой верхней папке, на одном уровне с файлом manage.py) создай файл с именем .env и напиши внутри:
+Фрагмент кода
 
-В корне проекта (рядом с файлом `manage.py`) создай файл с именем **`.env`** и напиши внутри две строчки:
-
-```env
 DEBUG=True
 SECRET_KEY=exam-super-secret-key-2026
 
-```
+🛠️ ЧАСТЬ 2. Матрица подгонки под билет
 
----
+Класс Item переименовывать НЕ НАДО, чтобы не ломать маршруты и вьюхи. Просто меняй поля внутри него по этой таблице:
+📑 Конструктор полей (app/models.py)
+Если в билете...	Пиши в модель (models.py)
+Короткий текст (Название, Автор, Город)	name = models.CharField(max_length=150, verbose_name="Название")
+Длинный текст (Описание, Комментарий)	description = models.TextField(verbose_name="Описание")
+Дробное число (Цена, Стоимость, Рейтинг)	price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
+Целое число (Количество, Год, Места)	quantity = models.IntegerField(verbose_name="Количество")
+Дата и время (Мероприятие, Старт)	event_date = models.DateTimeField(verbose_name="Дата")
+Логика Да/Нет (В наличии, Доступно)	is_active = models.BooleanField(default=True, verbose_name="Статус")
+Авто id = models.AutoField(primary_key=True, verbose_name="ID Записи")
+🛑 Конструктор валидации (app/models.py ➡️ внутри def clean(self):)
 
-## 🛠️ ЧАСТЬ 2. Подгонка под Билет (Код)
+    Проверка числа > 0 (Цена, Количество):
+    Python
 
-Допустим, в билете задание: **«Сделать СУБД для Книг. Поля: Название (title), Автор (author), Год (year), Цена (price). Валидация: цена > 0, год не в будущем»**.
-Класс `Item` переименовывать не нужно, меняем только поля внутри него!
+    if self.price is not None and self.price <= 0:
+        errors['price'] = 'Значение должно быть строго больше нуля.'
 
-### 1. Меняем поля и валидацию ➡️ Открой `app/models.py`
+    Проверка даты (не в прошлом):
+    Python
 
-Замени всё содержимое файла на код под твой билет:
+    if self.event_date and self.event_date < timezone.now():
+        errors['event_date'] = 'Дата проведения не может быть в прошлом.'
 
-```python
-from django.db import models
-from django.core.exceptions import ValidationError
+    Проверка длины строки (не менее X символов):
+    Python
 
-class Item(models.Model):
-    # 1. Прописываем поля из билета
-    title = models.CharField(max_length=150, verbose_name="Название книги")
-    author = models.CharField(max_length=100, verbose_name="Автор")
-    year = models.IntegerField(verbose_name="Год издания")
-    price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
-    created_at = models.DateTimeField(auto_now_add=True)
+    if self.name and len(self.name) < 3:
+        errors['name'] = 'Название должно содержать минимум 3 символа.'
 
-    def __str__(self):
-        return self.title # Возвращаем главное текстовое поле
+🔄 ЧАСТЬ 2.5. Что конкретно менять в файлах под билет
+1. Модель данных ➡️ app/models.py
 
-    def clean(self):
-        super().clean()
-        errors = {}
+Замени содержимое файла, оставив только нужные поля и валидацию из билета. Обязательно возвращай главное поле в __str__:
+Python
 
-        # 2. Пишем валидацию из билета
-        if self.price is not None and self.price <= 0:
-            errors['price'] = 'Цена должна быть строго больше нуля.'
+def __str__(self):
+    return self.name # или self.title под твой вариант
 
-        if self.year is not None and self.year > 2026: # На дворе 2026 год
-            errors['year'] = 'Год издания не может быть в будущем.'
+2. Форма ➡️ app/forms.py
 
-        if errors:
-            raise ValidationError(errors)
+Просто впиши новые названия полей в список fields:
+Python
 
-    def save(self, *args, **kwargs):
-        self.full_clean() # КРИТИЧЕСКИ ВАЖНО для работы валидации во вьюхах
-        super().save(*args, **kwargs)
-
-```
-
-### 2. Меняем поля в форме ➡️ Открой `app/forms.py`
-
-В поле `fields` перечисли новые названия полей из модели:
-
-```python
 class ItemForm(forms.ModelForm):
     class Meta:
         model = Item
-        # Замени на поля из своего билета:
-        fields = ['title', 'author', 'year', 'price']
+        fields = ['name', 'category', 'price', 'sku']  # Впиши поля из твоего билета!
 
-```
+3. Главная страница ➡️ app/templates/app/index.html
 
-### 3. Меняем отображение на сайте ➡️ Открой `app/templates/app/index.html`
+Найди цикл {% for obj in items %} и внутри него поменяй вывод переменных под поля твоего билета:
+HTML
 
-Найди глазами блок карточки внутри цикла `{% for obj in items %}` и замени старые переменные на новые:
+<span class="badge bg-secondary mb-2">{{ obj.category }}</span>
+<h5 class="card-title fw-bold text-dark">{{ obj.name }}</h5>
+<p class="card-text text-muted mb-1">Код: <code>{{ obj.sku }}</code></p>
+<h4 class="text-primary fw-bold my-3">{{ obj.price }} ₽</h4>
 
-```html
-<div class="card-body">
-    <span class="badge bg-secondary mb-2">{{ obj.author }}</span>
-    
-    <h5 class="card-title fw-bold text-dark">{{ obj.title }}</h5>
-    
-    <p class="card-text text-muted mb-1">Год: <code>{{ obj.year }}</code></p>
-    
-    <h4 class="text-primary fw-bold my-3">{{ obj.price }} ₽</h4>
-</div>
+🚀 ЧАСТЬ 3. Сборка базы и боевой запуск (Последние 5 минут)
 
-```
+Применяем изменения к базе данных в терминале VS Code:
+Bash
 
----
-
-## 🚀 ЧАСТЬ 3. Сборка базы и запуск (Последние 5 минут)
-
-Возвращаемся в терминал VS Code и применяем изменения к базе данных:
-
-```bash
 # 1. Создаем файлы миграций для новых полей
+python manage.py skamigrations # Ой, опечатка! Пиши правильно:
 python manage.py makemigrations
 
 # 2. Применяем миграции к базе данных
@@ -128,40 +120,26 @@ python manage.py migrate
 # 3. Создаем суперпользователя (Вводи: admin, email пропусти, пароль: admin1234)
 python manage.py createsuperuser
 
-# 4. Запускаем тест на 5 баллов (Должен выдать OK)
+# 4. Запускаем встроенный тест на 5 баллов (Должен выдать OK)
 python manage.py test
 
-```
+🏁 Включение Production-режима перед сдачей
 
-### 🏁 Включение Production-режима перед сдачей
+Когда всё проверено в браузере и отлично работает:
 
-Когда всё проверено и работает:
+    В файле .env измени значение отладки:
+    Фрагмент кода
 
-1. В файле **`.env`** поменяй `True` на `False`:
-```env
-DEBUG=False
+    DEBUG=False
 
-```
+    В терминале собери статику (стили Bootstrap), чтобы они работали без режима разработки:
+    Bash
 
+    python manage.py collectstatic
 
-2. В терминале собери статику для корректной работы стилей:
-```bash
-python manage.py collectstatic
+    (На запрос терминала введи yes и нажми Enter).
 
-```
+    Запускай финальный сервер для демонстрации преподавателю:
+    Bash
 
-
-*(На вопрос терминала введи `yes` и нажми Enter).*
-3. Запускай финальный сервер для проверки преподавателем:
-```bash
-python manage.py runserver
-
-```
-
-
-
-**Всё готово!** Открывай сайт по ссылке `http://127.0.0.1:8000/`. При переходе по ссылкам в корне проекта автоматически создастся файл логов `metrics.log`.
-
-```
-
-```
+    python manage.py runserver
